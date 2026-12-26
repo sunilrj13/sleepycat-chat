@@ -27,7 +27,7 @@ Lightweight, pure-Go native LAN messenger built with [Gio](https://gioui.org/) f
 # Portable executable (Sleepy Cat Chat.exe)
 ./scripts/build-windows.ps1
 
-# Windows Installer (SleepyCatChat-v1.0.1-Setup.exe)
+# Windows Installer (SleepyCatChat-v1.0.1-Windows-x64-Installer.exe)
 ./scripts/build-installer.ps1
 ```
 

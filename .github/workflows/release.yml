@@ -66,14 +66,14 @@ jobs:
         run: |
           pwsh -ExecutionPolicy Bypass -File scripts/build-windows.ps1
           pwsh -ExecutionPolicy Bypass -File scripts/build-installer.ps1
-          Copy-Item "Sleepy Cat Chat.exe" "SleepyCatChat-v$env:VERSION-Windows-x64.exe" -Force
+          Copy-Item "Sleepy Cat Chat.exe" "SleepyCatChat-v$env:VERSION-Windows-x64-Portable.exe" -Force
 
       - uses: actions/upload-artifact@v4
         with:
           name: release-windows
           path: |
-            SleepyCatChat-v*-Windows-x64.exe
-            SleepyCatChat-v*-Setup.exe
+            SleepyCatChat-v*-Windows-x64-Portable.exe
+            SleepyCatChat-v*-Windows-x64-Installer.exe
 
   build-macos:
     name: Build macOS Universal Release
@@ -100,7 +100,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: release-macos
-          path: SleepyCatChat-v*-macOS.dmg
+          path: SleepyCatChat-v*-macOS-Universal.dmg
 
   publish:
     name: Publish GitHub Release

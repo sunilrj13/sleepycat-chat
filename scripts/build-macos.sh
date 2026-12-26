@@ -23,7 +23,7 @@ APP_DIR="${DIST_DIR}/${APP_NAME}.app"
 MACOS_DIR="${APP_DIR}/Contents/MacOS"
 RES_DIR="${APP_DIR}/Contents/Resources"
 DMG_STAGING="${DIST_DIR}/dmg-staging"
-DMG_PATH="${ROOT_DIR}/SleepyCatChat-v${VERSION}-macOS.dmg"
+DMG_PATH="${ROOT_DIR}/SleepyCatChat-v${VERSION}-macOS-Universal.dmg"
 
 rm -rf "${DIST_DIR}"
 mkdir -p "${MACOS_DIR}" "${RES_DIR}"
