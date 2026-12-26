@@ -53,8 +53,8 @@ go test -count=1 ./...
 ## Automated Cross-Platform Releases
 
 GitHub Actions workflows in [`.github/workflows/`](.github/workflows):
-- [`ci.yml`](.github/workflows/ci.yml) runs `go test` and builds artifacts on both `windows-latest` and `macos-latest` on every push and pull request.
-- [`release.yml`](.github/workflows/release.yml) builds and publishes Windows (`.exe` + `Setup.exe`) and macOS Universal (`.dmg`) assets to GitHub Releases whenever a `v*` tag is pushed (for example, `git tag v1.0.1 && git push origin v1.0.1`).
+- [`ci.yml`](.github/workflows/ci.yml) runs `go test` and builds artifacts on both `windows-latest` and `macos-latest` for `dev`/`next`/`main` pushes and PRs into `main`/`next`/`release`.
+- [`release.yml`](.github/workflows/release.yml) builds and publishes Windows (`.exe` + `Setup.exe`) and macOS Universal (`.dmg`) assets from the **`release`** branch whenever changes land on `release` (or via manual dispatch).
 
 ## Author
 
