@@ -1,0 +1,23 @@
+{
+  "RT_GROUP_ICON": {
+    "#1": {
+      "0000": "../build/windows/icon.ico"
+    },
+    "#3": {
+      "0000": "../build/windows/icon.ico"
+    }
+  },
+  "RT_MANIFEST": {
+    "#1": {
+      "0409": {
+        "identity": {
+          "name": "Sleepy Cat Chat",
+          "version": "1.0.1.0"
+        },
+        "settings": {
+          "dpi-awareness": "permonitorv2"
+        }
+      }
+    }
+  }
+}

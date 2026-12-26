@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  windows:
+    name: Test & Build (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Run tests
+        run: go test -count=1 ./...
+
+      - name: Build Windows executable & installer
+        shell: pwsh
+        run: |
+          pwsh -ExecutionPolicy Bypass -File scripts/build-windows.ps1
+          pwsh -ExecutionPolicy Bypass -File scripts/build-installer.ps1
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-build
+          path: |
+            Sleepy Cat Chat.exe
+            SleepyCatChat-v*-Setup.exe
+
+  macos:
+    name: Test & Build (macOS Universal)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Run tests
+        run: go test -count=1 ./...
+
+      - name: Build macOS universal .app & .dmg
+        env:
+          MACOS_ARCH: universal
+        run: bash scripts/build-macos.sh
+
+      - name: Upload macOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-build
+          path: SleepyCatChat-v*-macOS.dmg

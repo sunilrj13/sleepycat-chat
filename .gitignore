@@ -1,0 +1,22 @@
+# Binaries and build artifacts
+build/bin/
+dist/
+*.exe
+*.app
+*.dmg
+cmd/installer/Sleepy Cat Chat.exe
+/lanmsg
+
+# OS metadata
+.DS_Store
+Thumbs.db
+
+# Local database and runtime state
+*.db
+*.db-wal
+*.db-shm
+outbox/
+sent_media/
+
+# Scratch directories
+.superpowers/

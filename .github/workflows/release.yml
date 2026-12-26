@@ -1,0 +1,102 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (without v prefix)"
+        required: true
+        default: "1.0.1"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    name: Build Windows Release
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Determine version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.version }}" } else { "${{ github.ref_name }}".TrimStart("v") }
+          echo "version=$v" >> $env:GITHUB_OUTPUT
+
+      - name: Run tests
+        run: go test -count=1 ./...
+
+      - name: Build Windows binaries
+        shell: pwsh
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          pwsh -ExecutionPolicy Bypass -File scripts/build-windows.ps1
+          pwsh -ExecutionPolicy Bypass -File scripts/build-installer.ps1
+          Copy-Item "Sleepy Cat Chat.exe" "SleepyCatChat-v$env:VERSION-Windows-x64.exe" -Force
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-windows
+          path: |
+            SleepyCatChat-v*-Windows-x64.exe
+            SleepyCatChat-v*-Setup.exe
+
+  build-macos:
+    name: Build macOS Universal Release
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Determine version
+        id: ver
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "version=${{ inputs.version }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run tests
+        run: go test -count=1 ./...
+
+      - name: Build macOS Universal DMG
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+          MACOS_ARCH: universal
+        run: bash scripts/build-macos.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-macos
+          path: SleepyCatChat-v*-macOS.dmg
+
+  publish:
+    name: Publish GitHub Release
+    needs: [build-windows, build-macos]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: artifacts/*
