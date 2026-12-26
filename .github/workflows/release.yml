@@ -2,35 +2,59 @@ name: Release
 
 on:
   push:
-    tags:
-      - "v*"
+    branches:
+      - release
   workflow_dispatch:
     inputs:
       version:
-        description: "Release version (without v prefix)"
-        required: true
-        default: "1.0.1"
+        description: "Release version (without v prefix; leave blank for auto)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
 
 jobs:
+  prepare:
+    name: Prepare Release Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: release
+          fetch-depth: 0
+          fetch-tags: true
+
+      - name: Determine release version & tag
+        id: ver
+        run: |
+          base=$(grep -m1 'appVersion' cmd/installer/main.go | sed -E 's/.*"([^"]+)".*/\1/')
+          base="${base:-1.0.1}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ inputs.version }}" ]; then
+            ver="${{ inputs.version#v }}"
+          elif git rev-parse "refs/tags/v${base}" >/dev/null 2>&1; then
+            ver="${base}.${{ github.run_number }}"
+          else
+            ver="${base}"
+          fi
+          echo "version=${ver}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${ver}" >> "$GITHUB_OUTPUT"
+
   build-windows:
     name: Build Windows Release
+    needs: prepare
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: release
 
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-
-      - name: Determine version
-        id: ver
-        shell: pwsh
-        run: |
-          $v = if ("${{ github.event_name }}" -eq "workflow_dispatch") { "${{ inputs.version }}" } else { "${{ github.ref_name }}".TrimStart("v") }
-          echo "version=$v" >> $env:GITHUB_OUTPUT
 
       - name: Run tests
         run: go test -count=1 ./...
@@ -38,7 +62,7 @@ jobs:
       - name: Build Windows binaries
         shell: pwsh
         env:
-          VERSION: ${{ steps.ver.outputs.version }}
+          VERSION: ${{ needs.prepare.outputs.version }}
         run: |
           pwsh -ExecutionPolicy Bypass -File scripts/build-windows.ps1
           pwsh -ExecutionPolicy Bypass -File scripts/build-installer.ps1
@@ -53,29 +77,23 @@ jobs:
 
   build-macos:
     name: Build macOS Universal Release
+    needs: prepare
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: release
 
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-
-      - name: Determine version
-        id: ver
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            echo "version=${{ inputs.version }}" >> "$GITHUB_OUTPUT"
-          else
-            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
-          fi
 
       - name: Run tests
         run: go test -count=1 ./...
 
       - name: Build macOS Universal DMG
         env:
-          VERSION: ${{ steps.ver.outputs.version }}
+          VERSION: ${{ needs.prepare.outputs.version }}
           MACOS_ARCH: universal
         run: bash scripts/build-macos.sh
 
@@ -86,8 +104,7 @@ jobs:
 
   publish:
     name: Publish GitHub Release
-    needs: [build-windows, build-macos]
-    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [prepare, build-windows, build-macos]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -98,5 +115,8 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          target_commitish: release
+          name: Sleepy Cat Chat ${{ needs.prepare.outputs.tag }}
           generate_release_notes: true
           files: artifacts/*
