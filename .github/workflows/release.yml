@@ -26,15 +26,15 @@ jobs:
         with:
           ref: release
           fetch-depth: 0
-          fetch-tags: true
 
       - name: Determine release version & tag
         id: ver
         run: |
           base=$(grep -m1 'appVersion' cmd/installer/main.go | sed -E 's/.*"([^"]+)".*/\1/')
           base="${base:-1.0.1}"
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ inputs.version }}" ]; then
-            ver="${{ inputs.version#v }}"
+          manual_ver="${{ inputs.version }}"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "$manual_ver" ]; then
+            ver="${manual_ver#v}"
           elif git rev-parse "refs/tags/v${base}" >/dev/null 2>&1; then
             ver="${base}.${{ github.run_number }}"
           else
