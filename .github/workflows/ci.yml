@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main, next, release]
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   windows:
     name: Test & Build (Windows)
